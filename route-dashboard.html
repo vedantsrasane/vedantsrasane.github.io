@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transportation Lane Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: working dashboard, same look as Vedant's portfolio
+IDEA: a dispatcher's weekly lane review
+PICTURE: lane map from the Portland DC
+COLOUR and TYPE: Oregon State orange and black, Bricolage Grotesque + Instrument Sans
+LAYOUT: short header band, then the dashboard panel
+*/
+:root{
+  --fog:#EEF1F6;
+  --white:#FFFFFF;
+  --navy:#1A1A1A;
+  --navy-2:#333333;
+  --muted:#55607A;
+  --line:#D5DBE6;
+  --cobalt:#D73F09;
+  --cobalt-deep:#A8320A;
+  --orange:#D73F09;
+  --yellow:#FFD60A;
+  --teal:#00A3A3;
+  /* status (reserved) */
+  --ok:#0F8A6E; --warn:#B57A00; --crit:#D21F3C; --excess:#5B4BD6;
+  --todo-bg:#FFF4B8; --todo-ink:#6A4B00;
+  --display:"Bricolage Grotesque", "Arial Narrow", Arial, sans-serif;
+  --body:"Instrument Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --r-sm:6px; --r-md:14px; --r-lg:28px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--fog);color:var(--navy);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.05;letter-spacing:-0.02em;text-wrap:balance}
+p{margin:0 0 1em;max-width:66ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.todo{background:var(--todo-bg);color:var(--todo-ink);border:1px dashed #C9A300;padding:0 6px;border-radius:4px;font-size:.86em;font-weight:600;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:root{color-scheme:light}
+*{min-width:0}
+.top{background:var(--navy);color:#fff;padding:40px 0 30px}
+.top .who{font-weight:600;font-size:15px;opacity:.85;margin-bottom:10px}
+.top h1{font-size:clamp(32px,4.4vw,50px);font-weight:800}
+.top p{color:rgba(255,255,255,.8);margin:14px 0 0;font-size:17px}
+.top a{color:#fff}
+main{padding:28px 0 56px}
+.how{margin-top:22px;font-size:15px;color:var(--muted)}
+.how h4{font-size:18px;color:var(--navy);margin-bottom:8px}
+.how ul{padding-left:20px;margin:0}
+footer{padding:24px 0 40px;font-size:14px;color:var(--muted)}
+@media (max-width:600px){.wrap{padding:0 16px}.panel{padding:16px}.ctl input[type=range]{width:100%}.ctl{flex:1 1 100%}}
+.role li{margin-bottom:8px}
+.role li::marker{color:var(--orange)}
+@media (max-width:760px){.role{grid-template-columns:1fr;gap:18px}.logo{width:120px}.logo span{font-size:44px}.logo.has-img{width:min(260px,100%);height:120px}}
+
+.sub-head{font-size:30px;font-weight:800;margin:56px 0 18px}
+/* ---------- lab ---------- */
+#lab{background:var(--navy);color:var(--white)}
+#lab .head p{color:rgba(255,255,255,.75)}
+.tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.tab{font-family:var(--body);font-weight:700;font-size:16px;padding:12px 20px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--white);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--orange);color:var(--white);border-color:var(--orange)}
+.panel{background:var(--white);color:var(--navy);border-radius:var(--r-lg);padding:28px}
+.panel[hidden]{display:none}
+.demo-note{font-size:13.5px;color:var(--muted);margin:0 0 18px}
+.controls{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;padding:16px 18px;background:var(--fog);border-radius:var(--r-md);margin-bottom:20px}
+.ctl label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ctl output{font-weight:700;color:var(--navy);margin-left:6px}
+.ctl input[type=range]{width:200px;accent-color:var(--orange)}
+.ctl select{font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--white)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.kpi .v{font-family:var(--display);font-size:34px;font-weight:800;line-height:1}
+.kpi .l{font-size:14px;color:var(--muted);margin-top:6px}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+.dash-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px}
+@media (max-width:980px){.dash-grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px}
+.card h4{font-size:18px;margin-bottom:4px}
+.card .sub{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.ai-brief{background:#FFF4EE;border:2px solid var(--orange)}
+.ai-brief .tag{display:inline-block;background:var(--cobalt);color:var(--white);font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.ai-brief ul{padding-left:18px;margin:0}
+.ai-brief li{margin-bottom:8px;font-size:15.5px}
+table.data{width:100%;border-collapse:collapse;font-size:14.5px}
+table.data th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line)}
+table.data td{padding:8px;border-bottom:1px solid #EDF0F5}
+table.data td.r,table.data th.r{text-align:right}
+table.data tr:hover td{background:#F7F9FC}
+.tbl-wrap{overflow-x:auto}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;white-space:nowrap}
+.status i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:800}
+.s-ok{color:var(--ok)} .s-ok i{background:var(--ok)}
+.s-warn{color:var(--warn)} .s-warn i{background:var(--warn)}
+.s-crit{color:var(--crit)} .s-crit i{background:var(--crit)}
+.s-excess{color:var(--excess)} .s-excess i{background:var(--excess)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;margin:4px 0 8px}
+.tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:13.5px;padding:8px 10px;border-radius:8px;z-index:100;opacity:0;transition:opacity .1s;max-width:240px;line-height:1.4}
+.tip.on{opacity:1}
+.stops{display:flex;flex-wrap:wrap;gap:8px}
+.stops label{display:inline-flex;align-items:center;gap:6px;background:var(--white);border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:14px;cursor:pointer}
+.btn.small{padding:9px 16px;font-size:14.5px}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.small:not(.navy){background:#fff;color:var(--navy)}
+.btn.navy:hover{background:var(--cobalt)}
+#map svg{width:100%;height:auto;display:block;background:#F4F6FB;border-radius:10px}
+.route-result{font-size:15px;margin-top:10px;min-height:2.6em}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="who">Vedant Rasane · Supply chain analyst</div>
+  <h1>Transportation lane dashboard</h1>
+  <p>Scores every lane on on-time delivery and cost against market, writes a weekly action brief, and sequences multi-stop runs.</p>
+</div></header>
+<main><div class="wrap">
+    <!-- Transportation -->
+    <div class="panel" id="p-tms" role="tabpanel" aria-labelledby="t-tms">
+      <p class="demo-note">Demo data for a fictional Portland DC shipping reefer loads across the Pacific Northwest. Carriers are invented; distances are straight-line × 1.2 road factor.</p>
+      <div class="controls">
+        <div class="ctl"><label for="lc">Color lanes by</label>
+          <select id="lc"><option value="otif">On-time in-full (OTIF)</option><option value="cost">Rate vs. market benchmark</option></select></div>
+        <div class="ctl"><label for="otifT">OTIF target<output id="otifTOut" class="num"></output></label><input id="otifT" type="range" min="85" max="99" step="1" value="95"></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="v num" id="t1"></div><div class="l">Network OTIF (load-weighted)</div></div>
+        <div class="kpi"><div class="v num" id="t2"></div><div class="l">Lanes below target</div></div>
+        <div class="kpi"><div class="v num" id="t3"></div><div class="l">Weekly spend over benchmark</div></div>
+        <div class="kpi"><div class="v num" id="t4"></div><div class="l">Loads per week</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="card" id="map" style="align-self:start">
+          <h4>Lane map</h4>
+          <p class="sub">Hover a lane for its carrier and KPIs.</p>
+          <div class="legend" id="mapLegend"></div>
+          <svg id="mapSvg" viewBox="0 0 520 420" role="img" aria-label="Lane map from Portland DC"></svg>
+        </div>
+        <div style="display:grid;gap:22px;align-content:start">
+          <div class="card ai-brief">
+            <span class="tag">AI dispatcher brief</span>
+            <h4>Where to act this week</h4>
+            <ul id="tmsBrief"></ul>
+          </div>
+          <div class="card">
+            <h4>Plan a multi-stop run</h4>
+            <p class="sub">Pick stops in any order, then let the optimizer sequence them.</p>
+            <div class="stops" id="stopPick"></div>
+            <div class="btns" style="margin-top:12px">
+              <button class="btn small navy" id="optBtn" type="button">Optimize stop order</button>
+              <button class="btn small" id="clrBtn" type="button" style="border-color:var(--line)">Clear</button>
+            </div>
+            <div class="route-result" id="routeOut" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h4>Lane scorecard</h4>
+        <div class="tbl-wrap"><table class="data" id="laneTable"></table></div>
+      </div>
+    </div>
+<div class="how">
+  <h4>How it works</h4>
+  <ul>
+    <li><b>Lane map and scorecard:</b> each lane is colored by OTIF against the target you set, or by rate per mile against a market benchmark.</li>
+    <li><b>AI dispatcher brief:</b> reads the same numbers and writes the actions for this week: the weakest lane, the carrier to renegotiate with, and carriers worth rewarding with more volume.</li>
+    <li><b>Multi-stop planner:</b> nearest-neighbour start, then 2-opt swaps until no shorter order exists.</li>
+  </ul>
+</div>
+</div></main>
+<footer><div class="wrap">Built by Vedant Rasane · <a href="https://vedantsrasane.github.io/">vedantsrasane.github.io</a> · vedantsrasane@gmail.com. All data on this page is invented demo data.</div></footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+(function(){
+"use strict";
+"use strict";
+var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function fmt$(v){return "$"+Math.round(v).toLocaleString("en-US");}
+function fmtK(v){return v>=1000?"$"+(v/1000).toFixed(v>=10000?0:1)+"k":"$"+Math.round(v);}
+var tip=document.getElementById("tip");
+function showTip(html,e){tip.innerHTML=html;tip.classList.add("on");moveTip(e);}
+function moveTip(e){var x=e.clientX+14,y=e.clientY+14;if(x+250>innerWidth)x=e.clientX-260;tip.style.left=x+"px";tip.style.top=y+"px";}
+function hideTip(){tip.classList.remove("on");}
+
+/* ---------- geography (shared by hero + map) ---------- */
+var CITIES={
+  PDX:{n:"Portland DC",lat:45.52,lon:-122.68},
+  SEA:{n:"Seattle",lat:47.61,lon:-122.33},
+  TAC:{n:"Tacoma",lat:47.25,lon:-122.44},
+  YKM:{n:"Yakima",lat:46.60,lon:-120.51},
+  GEG:{n:"Spokane",lat:47.66,lon:-117.43},
+  BOI:{n:"Boise",lat:43.62,lon:-116.20},
+  BND:{n:"Bend",lat:44.06,lon:-121.31},
+  EUG:{n:"Eugene",lat:44.05,lon:-123.09},
+  MFR:{n:"Medford",lat:42.33,lon:-122.87}
+};
+function proj(c){return {x:30+(c.lon+124.4)/8.6*460, y:30+(48.2-c.lat)/6.4*360};}
+function hav(a,b){var R=3958.8,toR=Math.PI/180,dLat=(b.lat-a.lat)*toR,dLon=(b.lon-a.lon)*toR;var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*toR)*Math.cos(b.lat*toR)*Math.sin(dLon/2)*Math.sin(dLon/2);return 2*R*Math.asin(Math.sqrt(s));}
+function road(a,b){return hav(CITIES[a],CITIES[b])*1.2;}
+function curve(a,b,bend){var p=proj(CITIES[a]),q=proj(CITIES[b]);var mx=(p.x+q.x)/2,my=(p.y+q.y)/2;var dx=q.x-p.x,dy=q.y-p.y;var cx=mx-dy*bend,cy=my+dx*bend;return "M"+p.x.toFixed(1)+" "+p.y.toFixed(1)+" Q"+cx.toFixed(1)+" "+cy.toFixed(1)+" "+q.x.toFixed(1)+" "+q.y.toFixed(1);}
+var ST={
+  crit:{cls:"s-crit",ic:"!",label:"Stockout risk"},
+  warn:{cls:"s-warn",ic:"↻",label:"Reorder now"},
+  ok:{cls:"s-ok",ic:"✓",label:"Healthy"},
+  excess:{cls:"s-excess",ic:"≡",label:"Excess"}
+};
+var COLOR={crit:"#D21F3C",warn:"#B57A00",ok:"#0F8A6E",excess:"#5B4BD6"};
+function statusPill(s){var t=ST[s];return '<span class="status '+t.cls+'"><i aria-hidden="true">'+t.ic+'</i>'+t.label+'</span>';}
+/* ---------- TRANSPORTATION DASHBOARD ---------- */
+var LANES=[
+  {to:"SEA",car:"Cascade Reefer",loads:14,rate:3.10,bench:2.85,otif:96.5},
+  {to:"TAC",car:"Cascade Reefer",loads:9,rate:3.25,bench:2.95,otif:94.0},
+  {to:"YKM",car:"Northline Freight",loads:4,rate:3.40,bench:3.30,otif:91.0},
+  {to:"GEG",car:"Summit Cold Haul",loads:6,rate:2.70,bench:2.80,otif:97.8},
+  {to:"BOI",car:"Summit Cold Haul",loads:5,rate:2.95,bench:2.75,otif:88.5},
+  {to:"BND",car:"Ridgeway Logistics",loads:3,rate:3.60,bench:3.20,otif:93.0},
+  {to:"EUG",car:"Ridgeway Logistics",loads:8,rate:3.80,bench:3.70,otif:98.2},
+  {to:"MFR",car:"Northline Freight",loads:5,rate:3.05,bench:2.90,otif:90.4}
+];
+LANES.forEach(function(l){l.mi=road("PDX",l.to);l.over=(l.rate-l.bench)*l.mi*l.loads;l.pct=(l.rate/l.bench-1)*100;});
+var picked=[],routeOrder=null;
+function laneColor(l,mode,tgt){
+  if(mode==="otif")return l.otif>=tgt?"ok":l.otif>=tgt-3?"warn":"crit";
+  return l.pct<=0?"ok":l.pct<=7?"warn":"crit";
+}
+var LANELBL={otif:{ok:"At or above target",warn:"Within 3 pts of target",crit:"More than 3 pts below"},cost:{ok:"At or below benchmark",warn:"Up to 7% over",crit:"More than 7% over"}};
+function renderTms(){
+  var mode=document.getElementById("lc").value,tgt=+document.getElementById("otifT").value;
+  document.getElementById("otifTOut").textContent=tgt+"%";
+  var tl=LANES.reduce(function(a,l){return a+l.loads;},0);
+  var otif=LANES.reduce(function(a,l){return a+l.otif*l.loads;},0)/tl;
+  var below=LANES.filter(function(l){return l.otif<tgt;});
+  var over=LANES.reduce(function(a,l){return a+Math.max(0,l.over);},0);
+  document.getElementById("t1").textContent=otif.toFixed(1)+"%";
+  document.getElementById("t2").textContent=below.length+" of "+LANES.length;
+  document.getElementById("t3").textContent=fmtK(over);
+  document.getElementById("t4").textContent=tl;
+
+  document.getElementById("mapLegend").innerHTML=["ok","warn","crit"].map(function(s){var t=ST[s];return '<span class="status '+t.cls+'"><i aria-hidden="true">'+t.ic+'</i>'+LANELBL[mode][s]+'</span>';}).join("");
+
+  var svg=document.getElementById("mapSvg");svg.innerHTML="";
+  var g=el("g",{},svg);
+  LANES.forEach(function(l,i){
+    var s=laneColor(l,mode,tgt);
+    var d=curve("PDX",l.to,0.1*(i%2?1:-1));
+    el("path",{d:d,fill:"none",stroke:COLOR[s],"stroke-width":Math.max(2,l.loads/2.2),"stroke-linecap":"round",opacity:"0.9"},g);
+    var hit=el("path",{d:d,fill:"none",stroke:"transparent","stroke-width":"18",style:"cursor:pointer"},g);
+    hit.addEventListener("mousemove",function(e){showTip("<b>Portland DC → "+CITIES[l.to].n+"</b><br>"+l.car+"<br>"+l.loads+" loads/wk, "+Math.round(l.mi)+" mi<br>OTIF "+l.otif+"%<br>$"+l.rate.toFixed(2)+"/mi vs $"+l.bench.toFixed(2)+" benchmark",e);});
+    hit.addEventListener("mouseleave",hideTip);
+  });
+  if(routeOrder){
+    var pts=["PDX"].concat(routeOrder).concat(["PDX"]).map(function(k){var p=proj(CITIES[k]);return p.x.toFixed(1)+","+p.y.toFixed(1);});
+    el("polyline",{points:pts.join(" "),fill:"none",stroke:"#1A1A1A","stroke-width":"3.5","stroke-dasharray":"8 6","stroke-linejoin":"round"},g);
+    routeOrder.forEach(function(k,i){var p=proj(CITIES[k]);el("circle",{cx:p.x,cy:p.y-18,r:10,fill:"#1A1A1A"},g);var t=el("text",{x:p.x,y:p.y-14,"text-anchor":"middle","font-size":"12","font-weight":"700",fill:"#fff"},g);t.textContent=i+1;});
+  }
+  Object.keys(CITIES).forEach(function(k){
+    var p=proj(CITIES[k]),hub=k==="PDX",on=picked.indexOf(k)>-1;
+    el("circle",{cx:p.x,cy:p.y,r:hub?10:6,fill:hub?"#D73F09":on?"#1A1A1A":"#fff",stroke:"#0E1B3D","stroke-width":"2"},g);
+    var t=el("text",{x:p.x+(hub?14:10),y:p.y+4,"font-size":"12.5","font-weight":hub?"700":"500",fill:"#0E1B3D","paint-order":"stroke",stroke:"#F4F6FB","stroke-width":"3"},g);t.textContent=CITIES[k].n;
+  });
+
+  var t='<thead><tr><th>Lane</th><th>Carrier</th><th class="r">Loads/wk</th><th class="r">Miles</th><th class="r">OTIF</th><th class="r">Rate/mi</th><th class="r">Benchmark</th><th class="r">Weekly over/(under)</th><th>Status</th></tr></thead><tbody>';
+  LANES.slice().sort(function(a,b){return a.otif-b.otif;}).forEach(function(l){var s=laneColor(l,mode,tgt);
+    t+='<tr><td>PDX → '+CITIES[l.to].n+'</td><td>'+l.car+'</td><td class="r num">'+l.loads+'</td><td class="r num">'+Math.round(l.mi)+'</td><td class="r num">'+l.otif.toFixed(1)+'%</td><td class="r num">$'+l.rate.toFixed(2)+'</td><td class="r num">$'+l.bench.toFixed(2)+'</td><td class="r num">'+(l.over>=0?fmt$(l.over):"("+fmt$(-l.over)+")")+'</td><td><span class="status '+ST[s].cls+'"><i aria-hidden="true">'+ST[s].ic+'</i>'+LANELBL[mode][s]+'</span></td></tr>';});
+  document.getElementById("laneTable").innerHTML=t+'</tbody>';
+
+  // brief
+  var b=[];
+  var worst=LANES.slice().sort(function(a,c){return a.otif-c.otif;})[0];
+  if(worst.otif<tgt)b.push("<b>"+worst.car+" on Portland → "+CITIES[worst.to].n+"</b> is the weakest lane at "+worst.otif+"% OTIF, "+(tgt-worst.otif).toFixed(1)+" pts under target. Request a root-cause review and put a backup carrier on the routing guide.");
+  var byCar={};LANES.forEach(function(l){byCar[l.car]=byCar[l.car]||{over:0,loads:0,ot:0};byCar[l.car].over+=l.over;byCar[l.car].loads+=l.loads;byCar[l.car].ot+=l.otif*l.loads;});
+  var cars=Object.keys(byCar).sort(function(a,c){return byCar[c].over-byCar[a].over;});
+  if(byCar[cars[0]].over>0)b.push("<b>Renegotiate with "+cars[0]+".</b> Their lanes run "+fmt$(byCar[cars[0]].over)+"/week over benchmark, about "+fmt$(byCar[cars[0]].over*52)+" a year.");
+  var good=LANES.filter(function(l){return l.pct<0&&l.otif>=tgt;});
+  if(good.length)b.push("<b>Reward "+good.map(function(l){return l.car+" ("+CITIES[l.to].n+")";}).join(", ")+":</b> under benchmark and on target. Offer more volume in exchange for a rate lock.");
+  if(below.length>1)b.push(below.length+" lanes are below the "+tgt+"% OTIF target, carrying "+below.reduce(function(a,l){return a+l.loads;},0)+" of "+tl+" weekly loads.");
+  if(!b.length)b.push("All lanes are on target and priced at or under market. Keep the current routing guide.");
+  document.getElementById("tmsBrief").innerHTML=b.map(function(x){return "<li>"+x+"</li>";}).join("");
+}
+function tourLen(order){var p=["PDX"].concat(order).concat(["PDX"]),s=0;for(var i=0;i<p.length-1;i++)s+=road(p[i],p[i+1]);return s;}
+function optimize(stops){
+  // nearest neighbour then 2-opt
+  var left=stops.slice(),cur="PDX",ord=[];
+  while(left.length){left.sort(function(a,b){return road(cur,a)-road(cur,b);});cur=left.shift();ord.push(cur);}
+  var improved=true;
+  while(improved){improved=false;
+    for(var i=0;i<ord.length-1;i++)for(var j=i+1;j<ord.length;j++){
+      var n=ord.slice(0,i).concat(ord.slice(i,j+1).reverse()).concat(ord.slice(j+1));
+      if(tourLen(n)+0.01<tourLen(ord)){ord=n;improved=true;}
+    }}
+  return ord;
+}
+(function(){
+  var host=document.getElementById("stopPick");
+  Object.keys(CITIES).filter(function(k){return k!=="PDX";}).forEach(function(k){
+    var lab=document.createElement("label");var cb=document.createElement("input");cb.type="checkbox";cb.value=k;
+    cb.addEventListener("change",function(){if(cb.checked)picked.push(k);else picked.splice(picked.indexOf(k),1);routeOrder=null;document.getElementById("routeOut").textContent=picked.length?"Picked order: "+picked.map(function(x){return CITIES[x].n;}).join(" → "):"";renderTms();});
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(CITIES[k].n));host.appendChild(lab);
+  });
+  document.getElementById("optBtn").addEventListener("click",function(){
+    var out=document.getElementById("routeOut");
+    if(picked.length<2){out.textContent="Pick at least two stops to sequence.";return;}
+    var before=tourLen(picked);routeOrder=optimize(picked);var after=tourLen(routeOrder);
+    var saved=before-after;
+    out.innerHTML="<b>Optimized:</b> Portland DC → "+routeOrder.map(function(x){return CITIES[x].n;}).join(" → ")+" → Portland DC. <b>"+Math.round(after)+" mi</b> round trip"+(saved>1?", "+Math.round(saved)+" mi ("+Math.round(saved/before*100)+"%) shorter than your order, about "+fmt$(saved*3.1)+" saved at $3.10/mi.":", already the shortest order.");
+    renderTms();
+  });
+  document.getElementById("clrBtn").addEventListener("click",function(){picked=[];routeOrder=null;[].forEach.call(host.querySelectorAll("input"),function(c){c.checked=false;});document.getElementById("routeOut").textContent="";renderTms();});
+})();
+["lc","otifT"].forEach(function(id){document.getElementById(id).addEventListener("input",renderTms);});
+renderTms();
+})();
+</script>
+</body>
+</html>

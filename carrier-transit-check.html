@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrier Transit-Time Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: working risk dashboard, same look as Vedant's portfolio
+IDEA: a carrier vetting file that checks transit times against hours-of-service
+PICTURE: per-lane strip of every load against the legal solo minimum
+COLOUR and TYPE: Oregon State orange and black, Bricolage Grotesque + Instrument Sans
+LAYOUT: header band, finding, controls, strip chart beside the AI brief, scorecard, vetting record, method
+*/
+:root{
+  --fog:#EEF1F6;
+  --white:#FFFFFF;
+  --navy:#1A1A1A;
+  --navy-2:#333333;
+  --muted:#55607A;
+  --line:#D5DBE6;
+  --cobalt:#D73F09;
+  --cobalt-deep:#A8320A;
+  --orange:#D73F09;
+  --yellow:#FFD60A;
+  --teal:#00A3A3;
+  /* status (reserved) */
+  --ok:#0F8A6E; --warn:#B57A00; --crit:#D21F3C; --excess:#5B4BD6;
+  --todo-bg:#FFF4B8; --todo-ink:#6A4B00;
+  --display:"Bricolage Grotesque", "Arial Narrow", Arial, sans-serif;
+  --body:"Instrument Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --r-sm:6px; --r-md:14px; --r-lg:28px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--fog);color:var(--navy);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.05;letter-spacing:-0.02em;text-wrap:balance}
+p{margin:0 0 1em;max-width:66ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.todo{background:var(--todo-bg);color:var(--todo-ink);border:1px dashed #C9A300;padding:0 6px;border-radius:4px;font-size:.86em;font-weight:600;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:root{color-scheme:light}
+*{min-width:0}
+.top{background:var(--navy);color:#fff;padding:40px 0 30px}
+.top .who{font-weight:600;font-size:15px;opacity:.85;margin-bottom:10px}
+.top h1{font-size:clamp(32px,4.4vw,50px);font-weight:800}
+.top p{color:rgba(255,255,255,.8);margin:14px 0 0;font-size:17px}
+main{padding:28px 0 56px}
+footer{padding:24px 0 40px;font-size:14px;color:var(--muted)}
+.role li{margin-bottom:8px}
+.role li::marker{color:var(--orange)}
+@media (max-width:760px){.role{grid-template-columns:1fr;gap:18px}.logo{width:120px}.logo span{font-size:44px}.logo.has-img{width:min(260px,100%);height:120px}}
+
+.sub-head{font-size:30px;font-weight:800;margin:56px 0 18px}
+/* ---------- lab ---------- */
+#lab{background:var(--navy);color:var(--white)}
+#lab .head p{color:rgba(255,255,255,.75)}
+.tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.tab{font-family:var(--body);font-weight:700;font-size:16px;padding:12px 20px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--white);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--orange);color:var(--white);border-color:var(--orange)}
+.panel{background:var(--white);color:var(--navy);border-radius:var(--r-lg);padding:28px}
+.panel[hidden]{display:none}
+.demo-note{font-size:13.5px;color:var(--muted);margin:0 0 18px}
+.controls{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;padding:16px 18px;background:var(--fog);border-radius:var(--r-md);margin-bottom:20px}
+.ctl label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ctl output{font-weight:700;color:var(--navy);margin-left:6px}
+.ctl input[type=range]{width:200px;accent-color:var(--orange)}
+.ctl select{font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--white)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.kpi .v{font-family:var(--display);font-size:34px;font-weight:800;line-height:1}
+.kpi .l{font-size:14px;color:var(--muted);margin-top:6px}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+.dash-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px}
+@media (max-width:980px){.dash-grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px}
+.card h4{font-size:18px;margin-bottom:4px}
+.card .sub{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.ai-brief{background:#FFF4EE;border:2px solid var(--orange)}
+.ai-brief .tag{display:inline-block;background:var(--cobalt);color:var(--white);font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.ai-brief ul{padding-left:18px;margin:0}
+.ai-brief li{margin-bottom:8px;font-size:15.5px}
+table.data{width:100%;border-collapse:collapse;font-size:14.5px}
+table.data th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line)}
+table.data td{padding:8px;border-bottom:1px solid #EDF0F5}
+table.data td.r,table.data th.r{text-align:right}
+table.data tr:hover td{background:#F7F9FC}
+.tbl-wrap{overflow-x:auto}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;white-space:nowrap}
+.status i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:800}
+.s-ok{color:var(--ok)} .s-ok i{background:var(--ok)}
+.s-warn{color:var(--warn)} .s-warn i{background:var(--warn)}
+.s-crit{color:var(--crit)} .s-crit i{background:var(--crit)}
+.s-excess{color:var(--excess)} .s-excess i{background:var(--excess)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;margin:4px 0 8px}
+.tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:13.5px;padding:8px 10px;border-radius:8px;z-index:100;opacity:0;transition:opacity .1s;max-width:240px;line-height:1.4}
+.tip.on{opacity:1}
+.stops{display:flex;flex-wrap:wrap;gap:8px}
+.stops label{display:inline-flex;align-items:center;gap:6px;background:var(--white);border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:14px;cursor:pointer}
+.btn.small{padding:9px 16px;font-size:14.5px}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.small:not(.navy){background:#fff;color:var(--navy)}
+.btn.navy:hover{background:var(--cobalt)}
+#map svg{width:100%;height:auto;display:block;background:#F4F6FB;border-radius:10px}
+.route-result{font-size:15px;margin-top:10px;min-height:2.6em}
+
+.finding{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.2;margin:0 0 18px;max-width:none}
+.finding b{color:var(--crit)}
+.ctl.chk label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--navy);cursor:pointer;margin:0;min-height:44px}
+.ctl.chk input{width:20px;height:20px;accent-color:var(--orange)}
+.kpi .v.crit{color:var(--crit)} .kpi .v.warn{color:var(--warn)}
+.s-team{color:#6B7488} .s-team i{background:#8A93A6}
+.strips{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:200px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.srow .lab{font-size:13.5px;line-height:1.25}
+.srow .lab b{display:block;font-size:14px}
+.srow .mn{font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.track{position:relative;height:28px;background:#F4F6FB;border-radius:6px;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;left:0}
+.zone.red{background:rgba(210,31,60,.13);border-right:2px solid var(--crit)}
+.zone.amb{background:rgba(181,122,0,.12)}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);cursor:pointer;padding:0}
+.dot:focus-visible{outline:3px solid var(--orange)}
+@media (max-width:640px){.srow{grid-template-columns:1fr 56px}.srow .lab{grid-column:1/-1}}
+.rec dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 12px;font-size:14.5px}
+.rec dt{color:var(--muted)} .rec dd{margin:0;font-weight:600}
+.rec select{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%;min-height:44px}
+.rec ul{padding-left:18px;margin:6px 0 12px;font-size:14.5px}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.reasons span{background:var(--fog);border-radius:999px;padding:3px 10px;font-size:13px}
+.method{margin-top:22px}
+.method h4{font-size:18px;margin-bottom:8px}
+.method ol,.method ul{padding-left:20px;margin:0 0 10px;font-size:15px}
+.method li{margin-bottom:6px}
+.method .src{font-size:13.5px;color:var(--muted)}
+details{margin-top:22px;border:1px solid var(--line);border-radius:var(--r-md);padding:14px 18px}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+textarea{width:100%;min-height:150px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.msg{font-size:14px;color:var(--muted)}
+.stack-tbl td,.stack-tbl th{white-space:nowrap}
+@media(max-width:600px){
+  .wrap{padding:0 16px}.panel{padding:16px}.ctl{flex:1 1 100%}.ctl input[type=range]{width:100%}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:9em!important;text-align:start!important;white-space:normal}
+  .stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted);font-weight:600}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="who">Vedant Rasane · Supply chain analyst</div>
+  <h1>Carrier transit-time check</h1>
+  <p>Flags solo loads that arrived faster than one driver could legally make the trip, and keeps a vetting record for every carrier.</p>
+</div></header>
+<main><div class="wrap"><div class="panel">
+  <p class="demo-note">Demo data for a fictional Portland DC shipping reefer loads over the last four weeks. Carriers, loads and vetting records are invented. Lane miles are approximate highway miles.</p>
+  <p class="finding" id="finding" aria-live="polite"></p>
+  <div class="controls">
+    <div class="ctl"><label for="spd">Average road speed assumed<output id="spdOut" class="num"></output></label><input id="spd" type="range" min="45" max="60" step="1" value="50"></div>
+    <div class="ctl"><label for="tgt">Mark as tight within<output id="tgtOut" class="num"></output></label><input id="tgt" type="range" min="0" max="25" step="1" value="10"></div>
+    <div class="ctl chk"><label><input type="checkbox" id="adv"> Allow the adverse-conditions extension (+2 h driving per shift)</label></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="v num" id="k1"></div><div class="l">Solo loads checked</div></div>
+    <div class="kpi"><div class="v num crit" id="k2"></div><div class="l">Faster than a legal solo</div></div>
+    <div class="kpi"><div class="v num warn" id="k3"></div><div class="l">Tight, worth watching</div></div>
+    <div class="kpi"><div class="v num" id="k4"></div><div class="l">Carriers rated high risk</div></div>
+  </div>
+  <div class="dash-grid">
+    <div class="card" id="strip">
+      <h4>Every load against the legal solo minimum</h4>
+      <p class="sub">The red zone is faster than a solo driver can legally cover the lane. Each row has its own hour scale. Hover or tab to a dot for the load.</p>
+      <div class="legend" id="legend"></div>
+      <div class="strips" id="strips"></div>
+    </div>
+    <div style="display:grid;gap:22px;align-content:start">
+      <div class="card ai-brief" id="brief">
+        <span class="tag">AI risk brief</span>
+        <h4>Which carriers to look at this week</h4>
+        <ul id="briefList"></ul>
+      </div>
+      <div class="card rec" id="record">
+        <h4>Carrier vetting record</h4>
+        <p class="sub">The paper trail for why a carrier is on the routing guide.</p>
+        <label for="carSel" class="sr">Carrier</label>
+        <select id="carSel"></select>
+        <div id="recBody"></div>
+        <button class="btn small navy" type="button" id="copyRec">Copy record</button>
+        <span class="msg" id="copyMsg" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:22px" id="score">
+    <h4>Carrier risk scorecard</h4>
+    <p class="sub">Combines transit-time flags with the carrier's paperwork and on-time record.</p>
+    <div class="tbl-wrap"><table class="data stack" id="riskTable"></table></div>
+  </div>
+  <div class="method" id="method">
+    <h4>How the check works</h4>
+    <ol>
+      <li><b>Driving time:</b> lane miles divided by the average road speed set above.</li>
+      <li><b>Required rest:</b> a solo driver may drive 11 hours after 10 hours off duty, must stop driving 14 hours after coming on duty, and needs a 30-minute break after 8 hours of driving. So every 11 hours of driving adds a 10-hour stop.</li>
+      <li><b>Legal solo minimum:</b> driving time plus rest and breaks. A solo load that arrived sooner gets flagged red; one within the tight margin gets flagged amber.</li>
+      <li><b>Team loads</b> are not held to the solo minimum. They are only flagged if they beat the driving time itself.</li>
+    </ol>
+    <ul>
+      <li>A flag is a reason to ask for the ELD logs, not proof of a violation. A relay or driver swap can explain a fast run.</li>
+      <li>The rules have flex: the 10-hour break can be split in the sleeper berth, and the adverse-conditions extension adds up to 2 hours. Use the checkbox to test the lenient case.</li>
+      <li>Loading time, the 60/70-hour weekly limit and traffic are left out, which keeps the minimum on the generous side.</li>
+    </ul>
+    <p class="src">Hours-of-service rules: FMCSA summary of hours-of-service regulations for property-carrying drivers (49 CFR 395.3).</p>
+  </div>
+  <details>
+    <summary>Try it with your own loads</summary>
+    <p class="msg">Paste CSV with the header <code>carrier,destination,miles,booked,transit_hours</code>. <code>booked</code> is solo or team. Carriers without a vetting record show as "not on file". Nothing leaves this page.</p>
+    <label for="csv" class="sr">Loads CSV</label>
+    <textarea id="csv" spellcheck="false">carrier,destination,miles,booked,transit_hours
+Example Carrier,Sacramento,580,solo,13.5
+Example Carrier,Sacramento,580,solo,24
+Other Carrier,Denver,1240,team,26</textarea>
+    <div class="btns">
+      <button class="btn small navy" type="button" id="useCsv">Check these loads</button>
+      <button class="btn small" type="button" id="resetCsv" style="border-color:var(--line)">Back to demo data</button>
+    </div>
+    <p class="msg" id="csvMsg" aria-live="polite"></p>
+  </details>
+</div></div></main>
+<footer><div class="wrap">Built by Vedant Rasane · <a href="https://vedantsrasane.github.io/">vedantsrasane.github.io</a> · vedantsrasane@gmail.com. All data on this page is invented demo data.</div></footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+{
+"use strict";
+const ASOF=new Date("2026-11-27");
+const DEMO_LANES={SEA:["Seattle",175],BOI:["Boise",430],SAC:["Sacramento",580],SLC:["Salt Lake City",765],LAX:["Los Angeles",965],DEN:["Denver",1240],PHX:["Phoenix",1335]};
+const DEMO_LOADS=[
+  ["Cascade Reefer","SEA","solo",[4.2,4.5,3.9,4.8,4.1,4.4]],
+  ["Cascade Reefer","SAC","solo",[23.5,24,25,23,26,24.5]],
+  ["Redline Express","SAC","solo",[13.5,14,12.8,22.5,13.2,23]],
+  ["Redline Express","DEN","solo",[28,30,47,46.5,29]],
+  ["Summit Cold Haul","BOI","solo",[9.8,10.5,11,10.2,9.6,12]],
+  ["Summit Cold Haul","SLC","solo",[27,28.5,30]],
+  ["Summit Cold Haul","SLC","team",[17,16.5,18]],
+  ["Northline Freight","LAX","solo",[30.5,32.5,31,33,34]],
+  ["Lone Pine Transport","PHX","solo",[30,31.5,49,50,32]],
+  ["Lone Pine Transport","DEN","team",[26,27,25.5]],
+  ["Ridgeway Logistics","SLC","solo",[26.5,27.5,28,31]],
+  ["Ridgeway Logistics","SEA","solo",[4.6,5,4.3]]
+];
+const VET={
+  "Cascade Reefer":{rating:"Satisfactory",since:"2011-04",ins:"2027-03-31",review:"2026-09-14",otif:96.4,note:"Long-standing reefer partner with a clean inspection history."},
+  "Redline Express":{rating:"Conditional",since:"2025-01",ins:"2026-12-31",review:"2025-11-02",otif:93.1,note:"Added for peak-season capacity on California lanes."},
+  "Summit Cold Haul":{rating:"Satisfactory",since:"2016-07",ins:"2027-06-30",review:"2026-08-20",otif:97.2,note:"Primary carrier for Idaho and Utah lanes."},
+  "Northline Freight":{rating:"Satisfactory",since:"2009-02",ins:"2027-01-31",review:"2026-04-11",otif:90.5,note:"Backup carrier on Southern California lanes."},
+  "Lone Pine Transport":{rating:"Not rated",since:"2025-03",ins:"2027-02-28",review:"2026-02-18",otif:94.0,note:"Spot carrier for Southwest lanes."},
+  "Ridgeway Logistics":{rating:"Satisfactory",since:"2014-05",ins:"2027-05-31",review:"2026-10-01",otif:95.3,note:"Regional carrier, approved after a site visit."}
+};
+const ST={crit:{cls:"s-crit",ic:"!",label:"Faster than a legal solo",c:"#D21F3C"},warn:{cls:"s-warn",ic:"~",label:"Tight",c:"#B57A00"},ok:{cls:"s-ok",ic:"✓",label:"Fits a legal solo",c:"#0F8A6E"},team:{cls:"s-team",ic:"2",label:"Team load",c:"#8A93A6"}};
+const RISK={High:"s-crit",Watch:"s-warn",Low:"s-ok"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const h1=v=>v.toFixed(1)+" h";
+const pill=(cls,ic,txt)=>'<span class="status '+cls+'"><i aria-hidden="true">'+esc(ic)+'</i>'+esc(txt)+'</span>';
+const months=(a,b)=>(b-a)/(1000*60*60*24*30.44);
+
+let groups=[];
+function loadDemo(){groups=DEMO_LOADS.map(([car,k,b,t])=>({car,dest:DEMO_LANES[k][0],mi:DEMO_LANES[k][1],booked:b,t:t.slice()}));}
+loadDemo();
+
+function legal(mi,spd,adv){
+  const drive=mi/spd,cap=adv?13:11;
+  const shifts=Math.max(1,Math.ceil(drive/cap-1e-9));
+  let left=drive,brk=0;
+  for(let i=0;i<shifts;i++){const d=Math.min(cap,left);if(d>8)brk+=0.5;left-=d;}
+  return {drive,min:drive+(shifts-1)*10+brk,rests:shifts-1};
+}
+
+function evaluate(){
+  const spd=+$("spd").value,tg=+$("tgt").value/100,adv=$("adv").checked;
+  const rows=groups.map(g=>{
+    const L=legal(g.mi,spd,adv);
+    const loads=g.t.map((t,i)=>{
+      let s;
+      if(g.booked==="team")s=t<L.drive?"crit":"team";
+      else s=t<L.min?"crit":t<L.min*(1+tg)?"warn":"ok";
+      return {i,t,s};
+    });
+    return Object.assign({},g,{L,loads});
+  });
+  const cars={};
+  rows.forEach(r=>{
+    const c=cars[r.car]||(cars[r.car]={car:r.car,solo:0,red:0,tight:0,team:0,flags:[]});
+    r.loads.forEach(l=>{
+      if(r.booked==="solo")c.solo++;else c.team++;
+      if(l.s==="crit"){c.red++;c.flags.push({r,l});}
+      if(l.s==="warn")c.tight++;
+    });
+  });
+  Object.values(cars).forEach(c=>{
+    const v=VET[c.car];c.v=v;let pts=0;const why=[];
+    const checked=c.solo+c.team,rp=checked?c.red/checked:0,tp=c.solo?c.tight/c.solo:0;
+    if(rp>=0.2){pts+=3;why.push(c.red+" of "+checked+" loads faster than legal");}
+    else if(rp>=0.05){pts+=2;why.push(c.red+" of "+checked+" loads faster than legal");}
+    else if(rp>0){pts+=1;why.push(c.red+" load faster than legal");}
+    if(tp>=0.3){pts+=1;why.push(Math.round(tp*100)+"% of solo loads tight");}
+    if(v){
+      if(v.rating==="Conditional"){pts+=2;why.push("Conditional safety rating");}
+      if(v.rating==="Not rated"){pts+=1;why.push("No safety rating yet");}
+      const auth=months(new Date(v.since+"-01"),ASOF)/12;c.auth=auth;
+      if(auth<2){pts+=1;why.push("Authority under 2 years");}
+      const insD=(new Date(v.ins)-ASOF)/864e5;c.insD=insD;
+      if(insD<60){pts+=1;why.push("Insurance expires in "+Math.max(0,Math.round(insD))+" days");}
+      const rev=months(new Date(v.review),ASOF);c.rev=rev;
+      if(rev>12){pts+=1;why.push("Last review over 12 months ago");}
+      if(v.otif<92){pts+=1;why.push("OTIF "+v.otif+"%");}
+    }else why.push("No vetting record on file");
+    c.pts=pts;c.why=why;c.level=pts>=4?"High":pts>=2?"Watch":"Low";
+  });
+  return {rows,cars:Object.values(cars).sort((a,b)=>b.pts-a.pts||b.red-a.red),spd,tg,adv};
+}
+
+const tip=$("tip");
+function showTip(html,x,y){tip.innerHTML=html;tip.classList.add("on");let px=x+14,py=y+14;if(px+250>innerWidth)px=x-260;tip.style.left=px+"px";tip.style.top=py+"px";}
+function hideTip(){tip.classList.remove("on");}
+
+let state;
+function render(){
+  state=evaluate();const {rows,cars,spd,tg,adv}=state;
+  $("spdOut").textContent=spd+" mph";$("tgtOut").textContent=Math.round(tg*100)+"%";
+  const solo=rows.filter(r=>r.booked==="solo").reduce((a,r)=>a+r.loads.length,0);
+  const red=rows.reduce((a,r)=>a+r.loads.filter(l=>l.s==="crit").length,0);
+  const redSolo=rows.filter(r=>r.booked==="solo").reduce((a,r)=>a+r.loads.filter(l=>l.s==="crit").length,0);
+  const tight=rows.reduce((a,r)=>a+r.loads.filter(l=>l.s==="warn").length,0);
+  const high=cars.filter(c=>c.level==="High");
+  $("k1").textContent=solo;$("k2").textContent=red;$("k3").textContent=tight;$("k4").textContent=high.length+" of "+cars.length;
+  $("finding").innerHTML=redSolo?'<b>'+redSolo+' of '+solo+' solo loads</b> arrived faster than one driver could legally drive the lane.':'No solo load beat the legal solo minimum at these settings.';
+
+  $("legend").innerHTML=["crit","warn","ok","team"].map(s=>pill(ST[s].cls,ST[s].ic,ST[s].label)).join("");
+  $("strips").innerHTML=rows.map((r,ri)=>{
+    const mx=Math.max(r.L.min*1.5,Math.max.apply(null,r.t)*1.1);
+    const pct=v=>Math.min(100,v/mx*100).toFixed(2)+"%";
+    const zones=r.booked==="solo"
+      ?'<div class="zone amb" style="width:'+pct(r.L.min*(1+tg))+'"></div><div class="zone red" style="width:'+pct(r.L.min)+'"></div>'
+      :'<div class="zone red" style="width:'+pct(r.L.drive)+'"></div>';
+    const dots=r.loads.map(l=>'<button type="button" class="dot" data-r="'+ri+'" data-l="'+l.i+'" style="left:'+pct(l.t)+';background:'+ST[l.s].c+'" aria-label="'+esc(r.car+", "+r.dest+", load "+(l.i+1)+": "+h1(l.t)+", "+ST[l.s].label)+'"></button>').join("");
+    return '<div class="srow"><div class="lab"><b>'+esc(r.car)+'</b>Portland DC → '+esc(r.dest)+' · '+Math.round(r.mi)+' mi · '+esc(r.booked)+'</div><div class="track">'+zones+dots+'</div><div class="mn" title="'+(r.booked==="solo"?"Legal solo minimum":"Driving time")+'">'+(r.booked==="solo"?"min ":"drive ")+h1(r.booked==="solo"?r.L.min:r.L.drive)+'</div></div>';
+  }).join("");
+
+  // brief
+  const b=[];
+  high.forEach((c,i)=>{
+    const worst=c.flags.slice().sort((x,y)=>(x.l.t/x.r.L.min)-(y.l.t/y.r.L.min))[0];
+    if(worst&&i===0)b.push('<b>Hold new solo tenders to '+esc(c.car)+' until reviewed.</b> '+c.red+' of '+(c.solo+c.team)+' loads beat the legal minimum. Worst: Portland → '+esc(worst.r.dest)+' in '+h1(worst.l.t)+' against a '+h1(worst.r.L.min)+' legal solo minimum. Ask for the ELD logs on the flagged loads, or rebook the lane as a team.');
+    else if(worst)b.push('<b>Request ELD logs from '+esc(c.car)+'.</b> '+c.red+' of '+(c.solo+c.team)+' loads beat the legal minimum, with these other notes: '+esc(c.why.slice(1).join(", ")||"no other issues")+'.');
+    else b.push('<b>Review '+esc(c.car)+'.</b> '+esc(c.why.join(", "))+'.');
+  });
+  cars.filter(c=>c.v&&c.insD<60).forEach(c=>b.push('<b>Get a renewed insurance certificate from '+esc(c.car)+'.</b> The current one expires in '+Math.max(0,Math.round(c.insD))+' days.'));
+  cars.filter(c=>c.v&&c.rev>12).forEach(c=>b.push('<b>'+esc(c.car)+' is overdue for its annual review</b> (last done '+esc(c.v.review)+').'));
+  const watch=cars.filter(c=>c.level==="Watch");
+  watch.forEach(c=>b.push('<b>Keep '+esc(c.car)+' on watch:</b> '+esc(c.why.join(", "))+'.'));
+  const low=cars.filter(c=>c.level==="Low"&&!c.red);
+  if(low.length)b.push('<b>'+esc(low.map(c=>c.car).join(", "))+'</b> show no impossible transit times and current paperwork. Keep them first on the routing guide.');
+  if(!b.length)b.push("Nothing stands out at these settings. Keep the current routing guide.");
+  b.push("Every flag and review date is in the vetting records, so the reason a carrier stays or goes is written down.");
+  $("briefList").innerHTML=b.map(x=>"<li>"+x+"</li>").join("");
+
+  // table
+  let t='<thead><tr><th>Carrier</th><th class="r">Loads checked</th><th class="r">Faster than legal</th><th class="r">Tight</th><th class="r">OTIF</th><th>Safety rating</th><th class="r">Authority</th><th>Insurance until</th><th>Last review</th><th>Risk</th></tr></thead><tbody>';
+  cars.forEach(c=>{const v=c.v;
+    t+='<tr><td>'+esc(c.car)+'</td><td class="r num">'+(c.solo+c.team)+(c.team?' <span class="msg">('+c.team+' team)</span>':'')+'</td><td class="r num">'+c.red+'</td><td class="r num">'+c.tight+'</td><td class="r num">'+(v?v.otif.toFixed(1)+"%":"–")+'</td><td>'+(v?esc(v.rating):"Not on file")+'</td><td class="r num">'+(v?c.auth.toFixed(1)+" yrs":"–")+'</td><td>'+(v?esc(v.ins):"–")+'</td><td>'+(v?esc(v.review):"–")+'</td><td>'+pill(RISK[c.level],c.level==="High"?"!":c.level==="Watch"?"~":"✓",c.level)+'</td></tr>';});
+  $("riskTable").innerHTML=t+"</tbody>";
+  const hs=[...$("riskTable").rows[0].cells].map(c=>c.textContent);
+  [...$("riskTable").tBodies[0].rows].forEach(tr=>[...tr.cells].forEach((td,i)=>td.dataset.l=hs[i]));
+
+  // record select
+  const sel=$("carSel"),cur=sel.value;
+  sel.innerHTML=cars.map(c=>'<option>'+esc(c.car)+'</option>').join("");
+  sel.value=cars.some(c=>c.car===cur)?cur:cars[0].car;
+  renderRec();
+}
+
+function recText(c){
+  const v=c.v,s=state;
+  const lines=["Carrier vetting record: "+c.car,"As of "+ASOF.toISOString().slice(0,10)+" (demo data)","Risk level: "+c.level+(c.why.length?" ("+c.why.join("; ")+")":"")];
+  if(v){lines.push("Safety rating: "+v.rating,"Operating authority since: "+v.since,"Insurance on file until: "+v.ins,"Last review: "+v.review,"OTIF, last 4 weeks: "+v.otif+"%","Why approved: "+v.note);}
+  else lines.push("No vetting record on file.");
+  lines.push("Transit check settings: "+s.spd+" mph average, tight within "+Math.round(s.tg*100)+"%, adverse-conditions extension "+(s.adv?"on":"off"));
+  if(c.flags.length){lines.push("Loads faster than legal:");c.flags.forEach(f=>lines.push("- Portland DC to "+f.r.dest+" ("+f.r.booked+"): "+h1(f.l.t)+" vs "+h1(f.r.booked==="solo"?f.r.L.min:f.r.L.drive)+(f.r.booked==="solo"?" legal solo minimum":" driving time")));}
+  else lines.push("No loads faster than legal.");
+  return lines.join("\n");
+}
+function renderRec(){
+  const c=state.cars.find(x=>x.car===$("carSel").value);if(!c)return;const v=c.v;
+  let h='<div class="reasons">'+pill(RISK[c.level],c.level==="High"?"!":c.level==="Watch"?"~":"✓",c.level+" risk")+c.why.map(w=>'<span>'+esc(w)+'</span>').join("")+'</div>';
+  h+=v?'<dl><dt>Safety rating</dt><dd>'+esc(v.rating)+'</dd><dt>Authority since</dt><dd>'+esc(v.since)+'</dd><dt>Insurance until</dt><dd>'+esc(v.ins)+'</dd><dt>Last review</dt><dd>'+esc(v.review)+'</dd><dt>OTIF, 4 weeks</dt><dd>'+v.otif+'%</dd><dt>Why approved</dt><dd>'+esc(v.note)+'</dd></dl>':'<p class="msg">No vetting record on file for this carrier.</p>';
+  h+=c.flags.length?'<b>Loads faster than legal</b><ul>'+c.flags.map(f=>'<li>Portland DC → '+esc(f.r.dest)+': '+h1(f.l.t)+' vs '+h1(f.r.booked==="solo"?f.r.L.min:f.r.L.drive)+(f.r.booked==="solo"?" legal minimum":" driving time")+'</li>').join("")+'</ul>':'<p class="msg">No loads faster than legal at these settings.</p>';
+  $("recBody").innerHTML=h;$("copyMsg").textContent="";
+}
+
+$("strips").addEventListener("mousemove",e=>{const d=e.target.closest(".dot");if(!d){hideTip();return;}tipFor(d,e.clientX,e.clientY);});
+$("strips").addEventListener("mouseleave",hideTip);
+$("strips").addEventListener("focusin",e=>{const d=e.target.closest(".dot");if(d){const r=d.getBoundingClientRect();tipFor(d,r.left,r.bottom);}});
+$("strips").addEventListener("focusout",hideTip);
+function tipFor(d,x,y){
+  const r=state.rows[+d.dataset.r],l=r.loads[+d.dataset.l];
+  const ref=r.booked==="solo"?r.L.min:r.L.drive,diff=ref-l.t;
+  showTip("<b>"+esc(r.car)+"</b><br>Portland DC → "+esc(r.dest)+", load "+(l.i+1)+"<br>Transit "+h1(l.t)+" ("+esc(r.booked)+")<br>"+(r.booked==="solo"?"Legal solo minimum ":"Driving time ")+h1(ref)+"<br>"+(diff>0?"<b>"+h1(diff)+" faster than possible</b>":ST[l.s].label),x,y);
+}
+["spd","tgt"].forEach(id=>$(id).addEventListener("input",render));
+$("adv").addEventListener("change",render);
+$("carSel").addEventListener("change",renderRec);
+$("copyRec").addEventListener("click",()=>{
+  const c=state.cars.find(x=>x.car===$("carSel").value),txt=recText(c);
+  try{navigator.clipboard.writeText(txt).then(()=>{$("copyMsg").textContent=" Copied.";},()=>{$("copyMsg").textContent=" Copy was blocked. Select the record above and copy it.";});}
+  catch(e){$("copyMsg").textContent=" Copy was blocked. Select the record above and copy it.";}
+});
+$("useCsv").addEventListener("click",()=>{
+  const lines=$("csv").value.trim().split(/\r?\n/).filter(Boolean);
+  if(lines.length<2){$("csvMsg").textContent="Add a header line and at least one load.";return;}
+  const hdr=lines[0].split(",").map(s=>s.trim().toLowerCase());
+  const ix=n=>hdr.indexOf(n),need=["carrier","destination","miles","booked","transit_hours"];
+  if(need.some(n=>ix(n)<0)){$("csvMsg").textContent="The header needs: "+need.join(", ")+".";return;}
+  const map={};let bad=0;
+  lines.slice(1).forEach(line=>{const c=line.split(",").map(s=>s.trim());
+    const car=c[ix("carrier")],dest=c[ix("destination")],mi=parseFloat(c[ix("miles")]),bk=(c[ix("booked")]||"").toLowerCase(),t=parseFloat(c[ix("transit_hours")]);
+    if(!car||!dest||!(mi>0)||!(t>0)||(bk!=="solo"&&bk!=="team")){bad++;return;}
+    const k=car+"|"+dest+"|"+bk;(map[k]||(map[k]={car,dest,mi,booked:bk,t:[]})).t.push(t);});
+  const g=Object.values(map);
+  if(!g.length){$("csvMsg").textContent="No rows could be read. Check the columns and numbers.";return;}
+  groups=g;$("csvMsg").textContent="Checking "+g.reduce((a,x)=>a+x.t.length,0)+" loads"+(bad?", skipped "+bad+" rows that could not be read":"")+".";render();
+});
+$("resetCsv").addEventListener("click",()=>{loadDemo();$("csvMsg").textContent="Back to demo data.";render();});
+render();
+}
+</script>
+</body>
+</html>
