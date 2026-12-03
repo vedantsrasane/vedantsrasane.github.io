@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-MDE1J7SNZ3"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-MDE1J7SNZ3');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Cost Dashboard Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+/*
+VOICE: working risk dashboard, same look as Vedant's portfolio
+IDEA: a carrier vetting file that checks transit times against hours-of-service
+PICTURE: per-lane strip of every load against the legal solo minimum
+COLOUR and TYPE: Oregon State orange and black, Bricolage Grotesque + Instrument Sans
+LAYOUT: header band, finding, controls, strip chart beside the AI brief, scorecard, vetting record, method
+*/
+:root{
+  --fog:#EEF1F6;
+  --white:#FFFFFF;
+  --navy:#1A1A1A;
+  --navy-2:#333333;
+  --muted:#55607A;
+  --line:#D5DBE6;
+  --cobalt:#D73F09;
+  --cobalt-deep:#A8320A;
+  --orange:#D73F09;
+  --yellow:#FFD60A;
+  --teal:#00A3A3;
+  /* status (reserved) */
+  --ok:#0F8A6E; --warn:#B57A00; --crit:#D21F3C; --excess:#5B4BD6;
+  --todo-bg:#FFF4B8; --todo-ink:#6A4B00;
+  --display:"Bricolage Grotesque", "Arial Narrow", Arial, sans-serif;
+  --body:"Instrument Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --r-sm:6px; --r-md:14px; --r-lg:28px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--fog);color:var(--navy);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.05;letter-spacing:-0.02em;text-wrap:balance}
+p{margin:0 0 1em;max-width:66ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.todo{background:var(--todo-bg);color:var(--todo-ink);border:1px dashed #C9A300;padding:0 6px;border-radius:4px;font-size:.86em;font-weight:600;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:root{color-scheme:light}
+*{min-width:0}
+.top{background:var(--navy);color:#fff;padding:40px 0 30px}
+.top .who{font-weight:600;font-size:15px;opacity:.85;margin-bottom:10px}
+.top h1{font-size:clamp(32px,4.4vw,50px);font-weight:800}
+.top p{color:rgba(255,255,255,.8);margin:14px 0 0;font-size:17px}
+main{padding:28px 0 56px}
+footer{padding:24px 0 40px;font-size:14px;color:var(--muted)}
+.role li{margin-bottom:8px}
+.role li::marker{color:var(--orange)}
+@media (max-width:760px){.role{grid-template-columns:1fr;gap:18px}.logo{width:120px}.logo span{font-size:44px}.logo.has-img{width:min(260px,100%);height:120px}}
+
+.sub-head{font-size:30px;font-weight:800;margin:56px 0 18px}
+/* ---------- lab ---------- */
+#lab{background:var(--navy);color:var(--white)}
+#lab .head p{color:rgba(255,255,255,.75)}
+.tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.tab{font-family:var(--body);font-weight:700;font-size:16px;padding:12px 20px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--white);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--orange);color:var(--white);border-color:var(--orange)}
+.panel{background:var(--white);color:var(--navy);border-radius:var(--r-lg);padding:28px}
+.panel[hidden]{display:none}
+.demo-note{font-size:13.5px;color:var(--muted);margin:0 0 18px}
+.controls{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;padding:16px 18px;background:var(--fog);border-radius:var(--r-md);margin-bottom:20px}
+.ctl label{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ctl output{font-weight:700;color:var(--navy);margin-left:6px}
+.ctl input[type=range]{width:200px;accent-color:var(--orange)}
+.ctl select{font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--white)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.kpi .v{font-family:var(--display);font-size:34px;font-weight:800;line-height:1}
+.kpi .l{font-size:14px;color:var(--muted);margin-top:6px}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+.dash-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px}
+@media (max-width:980px){.dash-grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px}
+.card h4{font-size:18px;margin-bottom:4px}
+.card .sub{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.ai-brief{background:#FFF4EE;border:2px solid var(--orange)}
+.ai-brief .tag{display:inline-block;background:var(--cobalt);color:var(--white);font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.ai-brief ul{padding-left:18px;margin:0}
+.ai-brief li{margin-bottom:8px;font-size:15.5px}
+table.data{width:100%;border-collapse:collapse;font-size:14.5px}
+table.data th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line)}
+table.data td{padding:8px;border-bottom:1px solid #EDF0F5}
+table.data td.r,table.data th.r{text-align:right}
+table.data tr:hover td{background:#F7F9FC}
+.tbl-wrap{overflow-x:auto}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;white-space:nowrap}
+.status i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:800}
+.s-ok{color:var(--ok)} .s-ok i{background:var(--ok)}
+.s-warn{color:var(--warn)} .s-warn i{background:var(--warn)}
+.s-crit{color:var(--crit)} .s-crit i{background:var(--crit)}
+.s-excess{color:var(--excess)} .s-excess i{background:var(--excess)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;margin:4px 0 8px}
+.tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:13.5px;padding:8px 10px;border-radius:8px;z-index:100;opacity:0;transition:opacity .1s;max-width:240px;line-height:1.4}
+.tip.on{opacity:1}
+.stops{display:flex;flex-wrap:wrap;gap:8px}
+.stops label{display:inline-flex;align-items:center;gap:6px;background:var(--white);border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:14px;cursor:pointer}
+.btn.small{padding:9px 16px;font-size:14.5px}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.small:not(.navy){background:#fff;color:var(--navy)}
+.btn.navy:hover{background:var(--cobalt)}
+#map svg{width:100%;height:auto;display:block;background:#F4F6FB;border-radius:10px}
+.route-result{font-size:15px;margin-top:10px;min-height:2.6em}
+
+.finding{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.2;margin:0 0 18px;max-width:none}
+.finding b{color:var(--crit)}
+.ctl.chk label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--navy);cursor:pointer;margin:0;min-height:44px}
+.ctl.chk input{width:20px;height:20px;accent-color:var(--orange)}
+.kpi .v.crit{color:var(--crit)} .kpi .v.warn{color:var(--warn)}
+.s-team{color:#6B7488} .s-team i{background:#8A93A6}
+.strips{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:200px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.srow .lab{font-size:13.5px;line-height:1.25}
+.srow .lab b{display:block;font-size:14px}
+.srow .mn{font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.track{position:relative;height:28px;background:#F4F6FB;border-radius:6px;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;left:0}
+.zone.red{background:rgba(210,31,60,.13);border-right:2px solid var(--crit)}
+.zone.amb{background:rgba(181,122,0,.12)}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);cursor:pointer;padding:0}
+.dot:focus-visible{outline:3px solid var(--orange)}
+@media (max-width:640px){.srow{grid-template-columns:1fr 56px}.srow .lab{grid-column:1/-1}}
+.rec dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 12px;font-size:14.5px}
+.rec dt{color:var(--muted)} .rec dd{margin:0;font-weight:600}
+.rec select{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%;min-height:44px}
+.rec ul{padding-left:18px;margin:6px 0 12px;font-size:14.5px}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.reasons span{background:var(--fog);border-radius:999px;padding:3px 10px;font-size:13px}
+.method{margin-top:22px}
+.method h4{font-size:18px;margin-bottom:8px}
+.method ol,.method ul{padding-left:20px;margin:0 0 10px;font-size:15px}
+.method li{margin-bottom:6px}
+.method .src{font-size:13.5px;color:var(--muted)}
+details{margin-top:22px;border:1px solid var(--line);border-radius:var(--r-md);padding:14px 18px}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+textarea{width:100%;min-height:150px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.msg{font-size:14px;color:var(--muted)}
+.stack-tbl td,.stack-tbl th{white-space:nowrap}
+@media(max-width:600px){
+  .wrap{padding:0 16px}.panel{padding:16px}.ctl{flex:1 1 100%}.ctl input[type=range]{width:100%}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:9em!important;text-align:start!important;white-space:normal}
+  .stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted);font-weight:600}
+}
+
+/* demo-specific */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);font-weight:700;text-decoration:none;color:var(--navy);background:#fff}
+.tabs a[aria-current="page"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.view[hidden]{display:none}
+.hbars{display:grid;gap:10px;margin-top:8px}
+.hb{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px}
+.hb .tr{position:relative;height:22px;background:#F4F6FB;border-radius:6px;overflow:hidden}
+.hb .fl{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.hb .vl{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hb .ln{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #1A1A1A;opacity:.6}
+.split{display:flex;height:100%}
+.split span{display:block;height:100%}
+@media(max-width:640px){.hb{grid-template-columns:1fr 80px}.hb .lb{grid-column:1/-1}}
+.calc{display:grid;gap:10px;margin-top:12px;padding:14px;border-radius:var(--r-md);background:var(--fog)}
+.calc .big{font-family:var(--display);font-size:clamp(26px,3vw,34px);font-weight:800;color:var(--ok)}
+.flag-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.flag-list li{display:block;font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.kpi .v.crit{color:var(--crit)} .kpi .v.warn{color:var(--warn)} .kpi .v.ok{color:var(--ok)}
+.msg{font-size:14px;color:var(--muted)}
+.src{font-size:13.5px;color:var(--muted);margin-top:18px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="who">Vedant Rasane · Supply chain analyst</div>
+  <h1>Freight cost dashboard</h1>
+  <p>Where freight money leaks, what last-minute orders cost, and what to fix first.</p>
+</div></header>
+<main><div class="wrap"><div class="panel">
+  <p class="demo-note">Origins are real Reser's facility locations from public sources. Everything else (carriers, customer docks, rates, volumes and loads) is invented sample data to show the method, not Reser's actual figures. In production these views would read from the TMS, FourKites, GoodShip, DAT and FMCSA.</p>
+
+  <!-- SPEND -->
+  <section id="vSpend">
+    <p class="finding" id="fSpend" aria-live="polite"></p>
+    <div class="controls">
+      <div class="ctl"><label for="lmH">Count a load as last-minute if booked within<output id="lmHOut" class="num"></output></label><input id="lmH" type="range" min="24" max="72" step="24" value="48"></div>
+      <div class="ctl"><label for="shift">Scenario: last-minute loads booked 3+ days ahead<output id="shiftOut" class="num"></output></label><input id="shift" type="range" min="0" max="100" step="5" value="30"></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v num" id="s1"></div><div class="l">Freight spend, 4 weeks</div></div>
+      <div class="kpi"><div class="v num warn" id="s2"></div><div class="l">Loads on spot freight</div></div>
+      <div class="kpi"><div class="v num crit" id="s3"></div><div class="l">Premium paid on last-minute loads</div></div>
+      <div class="kpi"><div class="v num" id="s4"></div><div class="l">Accessorial charges</div></div>
+    </div>
+    <div class="dash-grid">
+      <div class="card" id="leadCard">
+        <h4>Cost per mile by booking notice</h4>
+        <p class="sub">The shorter the notice, the more loads end up on spot freight, and the more each mile costs.</p>
+        <div class="hbars" id="leadBars"></div>
+        <div class="calc">
+          <div class="msg">If <b id="shiftTxt"></b> of last-minute loads were booked 3+ days ahead, the four-week saving would be about</div>
+          <div class="big num" id="saveBig"></div>
+          <div class="msg" id="saveYr"></div>
+        </div>
+      </div>
+      <div style="display:grid;gap:22px;align-content:start">
+        <div class="card ai-brief"><span class="tag">AI cost brief</span><h4>Where to act this week</h4><ul id="briefSpend"></ul></div>
+        <div class="card"><h4>Invoice checks</h4><p class="sub">Invoices that don't match the rate confirmation or fuel table.</p><ul class="flag-list" id="invList"></ul></div>
+      </div>
+    </div>
+    <div class="dash-grid" style="margin-top:22px">
+      <div class="card"><h4>Lanes: paid vs. contract vs. market</h4><p class="sub">Average linehaul rate per mile, all loads.</p><div class="tbl-wrap"><table class="data stack" id="laneTbl"></table></div></div>
+      <div class="card"><h4>Accessorial charges by type</h4><p class="sub">Four-week total.</p><div class="hbars" id="accBars"></div></div>
+    </div>
+  </section>
+
+</div></div></main>
+<footer><div class="wrap">Built by Vedant Rasane · <a href="https://vedantsrasane.github.io/">vedantsrasane.github.io</a> · vedantsrasane@gmail.com. Facility locations are public; all freight figures are invented demo data.</div></footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+{
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>(v<0?"-":"")+"$"+Math.round(Math.abs(v)).toLocaleString("en-US");
+const moneyK=v=>Math.abs(v)>=10000?"$"+(v/1000).toFixed(v>=100000?0:1)+"K":money(v);
+const pct=v=>(v*100).toFixed(1)+"%";
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R=rng(20261202);
+const gauss=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+
+// ---- sample data ----
+const LANES=[
+ {k:"HIL-KEN",from:"Hillsboro, OR",dest:"Kent, WA",cust:"Grocery DC – Kent, WA",mi:185,contract:4.05,market:4.15,vol:20,cars:["Cascade Reefer","Ridgeway Logistics"],dwell:1.6,lumper:0},
+ {k:"HIL-SAC",from:"Hillsboro, OR",dest:"Sacramento, CA",cust:"Grocery DC – Sacramento, CA",mi:600,contract:3.05,market:3.10,vol:14,cars:["Cascade Reefer","Redline Express"],dwell:3.4,lumper:0.6},
+ {k:"PAS-HIL",from:"Pasco, WA",dest:"Hillsboro, OR",cust:"Reser's plant – Hillsboro, OR",mi:230,contract:3.70,market:3.55,vol:12,cars:["Ridgeway Logistics","Summit Cold Haul"],dwell:1.3,lumper:0},
+ {k:"SAL-VIS",from:"Salem, OR",dest:"Vista, CA",cust:"Reser's DC – Vista, CA",mi:1030,contract:2.80,market:2.90,vol:8,cars:["Northline Freight","Cascade Reefer"],dwell:1.5,lumper:0},
+ {k:"VIS-PHX",from:"Vista, CA",dest:"Phoenix, AZ",cust:"Grocery DC – Phoenix, AZ",mi:340,contract:3.55,market:3.50,vol:8,cars:["Lone Pine Transport","Northline Freight"],dwell:2.2,lumper:0},
+ {k:"TOP-DEN",from:"Topeka, KS",dest:"Denver, CO",cust:"Grocery DC – Denver, CO",mi:540,contract:3.10,market:3.05,vol:9,cars:["Redline Express","Lone Pine Transport"],dwell:1.7,lumper:0},
+ {k:"TOP-DAL",from:"Topeka, KS",dest:"Dallas, TX",cust:"Club store DC – Dallas, TX",mi:480,contract:3.20,market:3.05,vol:12,cars:["Summit Cold Haul","Ridgeway Logistics"],dwell:2.9,lumper:0.6},
+ {k:"TOP-CHI",from:"Topeka, KS",dest:"Chicago, IL",cust:"Grocery DC – Chicago, IL",mi:580,contract:3.00,market:3.05,vol:10,cars:["Northline Freight","Summit Cold Haul"],dwell:2.0,lumper:0},
+ {k:"HAL-ATL",from:"Halifax, NC",dest:"Atlanta, GA",cust:"Grocery DC – Atlanta, GA",mi:400,contract:3.30,market:3.35,vol:9,cars:["Cascade Reefer","Ridgeway Logistics"],dwell:1.8,lumper:0},
+ {k:"MEM-HOU",from:"Memphis, TN",dest:"Houston, TX",cust:"Grocery DC – Houston, TX",mi:570,contract:3.05,market:3.00,vol:7,cars:["Redline Express","Northline Freight"],dwell:2.1,lumper:0}
+];
+const CAR={
+ "Cascade Reefer":{rej:.05,mu:-1.1,sd:1.1,rating:"Satisfactory",claims:.004},
+ "Summit Cold Haul":{rej:.04,mu:-1.3,sd:1.0,rating:"Satisfactory",claims:.003},
+ "Northline Freight":{rej:.12,mu:-.4,sd:1.1,rating:"Satisfactory",claims:.012},
+ "Ridgeway Logistics":{rej:.06,mu:-1.0,sd:1.1,rating:"Satisfactory",claims:.005},
+ "Redline Express":{rej:.25,mu:-.3,sd:1.2,rating:"Conditional",claims:.03},
+ "Lone Pine Transport":{rej:.20,mu:-.3,sd:1.3,rating:"Not rated",claims:.02},
+ "Spot (brokered)":{rej:0,mu:-.5,sd:1.4,rating:"Varies",claims:.02}
+};
+const FSC=0.55; // fuel surcharge $/mi in the agreed table
+const loads=[];let id=40100;
+for(let w=0;w<4;w++)LANES.forEach(L=>{for(let i=0;i<L.vol;i++){
+  const r=R();const lead=r<.12?6+R()*18:r<.24?24+R()*24:r<.36?48+R()*24:72+R()*96;
+  const tenders=[];let car=null,spot=false;
+  const spotP=lead<24?.7:lead<48?.4:lead<72?.15:.05;
+  if(R()<spotP){spot=true;}
+  else{for(const c of L.cars){tenders.push(c);if(R()>CAR[c].rej){car=c;break;}} if(!car)spot=true;}
+  let rate;
+  if(spot){car="Spot (brokered)";const prem=lead<24?.22:lead<48?.12:.04;rate=L.market*(1+prem+gauss()*.03);}
+  else rate=L.contract;
+  const line=rate*L.mi;
+  const dwell=Math.max(.3,L.dwell+gauss()*.8);
+  const lumper=R()<L.lumper?175:0;
+  const tonu=R()<.01?250:0;
+  const layover=R()<.008?300:0;
+  const c=CAR[car];const delay=c.mu+gauss()*c.sd;
+  const claim=R()<c.claims;
+  let fscBilled=FSC*L.mi,err=null,errAmt=0;
+  const e=R();
+  if(e<.008){err="Duplicate invoice";errAmt=line+fscBilled;}
+  else if(e<.02){err="Fuel surcharge above agreed table";errAmt=FSC*L.mi*.18;fscBilled+=errAmt;}
+  else if(e<.03&&!spot){err="Linehaul above contract rate";errAmt=.15*L.mi;}
+  loads.push({id:"L"+(id++),w,L,lead,spot,car,tenders,rate,line,fsc:fscBilled,dwell,lumper,tonu,layover,delay,claim,err,errAmt});
+}});
+const live=[
+ {id:"L40871",car:"Redline Express",k:"HIL-SAC",appt:"Today 14:00",late:2.6},
+ {id:"L40874",car:"Northline Freight",k:"SAL-VIS",appt:"Today 16:30",late:1.2},
+ {id:"L40877",car:"Lone Pine Transport",k:"VIS-PHX",appt:"Tomorrow 08:00",late:.9},
+ {id:"L40880",car:"Spot (brokered)",k:"TOP-DEN",appt:"Tomorrow 06:00",late:.4},
+ {id:"L40882",car:"Cascade Reefer",k:"HIL-KEN",appt:"Today 15:00",late:-.6},
+ {id:"L40885",car:"Summit Cold Haul",k:"TOP-DAL",appt:"Today 18:00",late:-1.1},
+ {id:"L40887",car:"Ridgeway Logistics",k:"HAL-ATL",appt:"Tomorrow 07:30",late:-.3},
+ {id:"L40889",car:"Cascade Reefer",k:"HIL-SAC",appt:"Tomorrow 10:00",late:-.8}
+];
+
+// ---- helpers ----
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+function bar(label,val,max,txt,color,line){
+  const w=max?Math.max(0,Math.min(100,val/max*100)):0;
+  return '<div class="hb"><div class="lb">'+esc(label)+'</div><div class="tr"><div class="fl" style="width:'+w.toFixed(1)+'%;background:'+color+'"></div>'+(line!=null?'<div class="ln" style="left:'+Math.min(100,line/max*100).toFixed(1)+'%"></div>':'')+'</div><div class="vl">'+esc(txt)+'</div></div>';
+}
+function labelCells(t){const hs=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(tr=>[...tr.cells].forEach((td,i)=>td.dataset.l=hs[i]));}
+const pill=(cls,ic,txt)=>'<span class="status '+cls+'"><i aria-hidden="true">'+ic+'</i>'+esc(txt)+'</span>';
+
+// ---- spend ----
+function renderSpend(){
+  const lmH=+$("lmH").value,shift=+$("shift").value/100;
+  $("lmHOut").textContent=lmH+" h";$("shiftOut").textContent=Math.round(shift*100)+"%";$("shiftTxt").textContent=Math.round(shift*100)+"%";
+  const acc=l=>Math.max(0,l.dwell-2)*75+l.lumper+l.tonu+l.layover;
+  const total=sum(loads,l=>l.line+l.fsc+acc(l));
+  const spotN=loads.filter(l=>l.spot).length;
+  const lm=loads.filter(l=>l.lead<lmH);
+  const premium=sum(lm.filter(l=>l.spot),l=>(l.rate-l.L.contract)*l.L.mi);
+  const accT=sum(loads,acc);
+  $("s1").textContent=moneyK(total);$("s2").textContent=pct(spotN/loads.length);$("s3").textContent=moneyK(premium);$("s4").textContent=moneyK(accT);
+  $("fSpend").innerHTML='Last-minute loads cost <b>'+esc(money(premium))+'</b> more than contract rates in four weeks.';
+  // lead buckets
+  const B=[["Under 24 h",0,24],["24 to 48 h",24,48],["48 to 72 h",48,72],["3+ days",72,1e9]];
+  const rows=B.map(([n,a,b])=>{const s=loads.filter(l=>l.lead>=a&&l.lead<b);return{n,cnt:s.length,cpm:sum(s,l=>l.line)/sum(s,l=>l.L.mi),spot:s.filter(l=>l.spot).length/s.length};});
+  const mx=Math.max(...rows.map(r=>r.cpm))*1.05;
+  $("leadBars").innerHTML=rows.map(r=>bar(r.n+" ("+r.cnt+" loads, "+Math.round(r.spot*100)+"% spot)",r.cpm,mx,"$"+r.cpm.toFixed(2)+"/mi",r.n==="3+ days"?"#0F8A6E":r.n==="Under 24 h"?"#D21F3C":"#B57A00")).join("");
+  const save=premium*shift*0.85; // assume 15% of premium remains (some spot still needed)
+  $("saveBig").textContent=money(save);
+  $("saveYr").textContent="About "+money(save*13)+" a year at this volume. Assumes those loads move at contract rates, with 15% of the premium still paid.";
+  // lanes
+  let t='<thead><tr><th>Lane</th><th class="r">Loads</th><th class="r">Paid /mi</th><th class="r">Contract /mi</th><th class="r">Market /mi</th><th class="r">Spot share</th><th class="r">Over contract, 4 wks</th></tr></thead><tbody>';
+  const lr=LANES.map(L=>{const s=loads.filter(l=>l.L===L);const paid=sum(s,l=>l.line)/(s.length*L.mi);return{L,n:s.length,paid,spot:s.filter(l=>l.spot).length/s.length,over:sum(s,l=>l.line)-s.length*L.mi*L.contract};}).sort((a,b)=>b.over-a.over);
+  lr.forEach(r=>{t+='<tr><td>'+esc(r.L.from+' → '+r.L.dest)+'</td><td class="r num">'+r.n+'</td><td class="r num">$'+r.paid.toFixed(2)+'</td><td class="r num">$'+r.L.contract.toFixed(2)+(r.L.contract>r.L.market*1.03?' '+pill("s-warn","~","above market"):'')+'</td><td class="r num">$'+r.L.market.toFixed(2)+'</td><td class="r num">'+Math.round(r.spot*100)+'%</td><td class="r num">'+money(r.over)+'</td></tr>';});
+  $("laneTbl").innerHTML=t+"</tbody>";labelCells($("laneTbl"));
+  // accessorials
+  const A=[["Detention",sum(loads,l=>Math.max(0,l.dwell-2)*75)],["Lumper fees",sum(loads,l=>l.lumper)],["Truck ordered, not used",sum(loads,l=>l.tonu)],["Layover",sum(loads,l=>l.layover)]].sort((a,b)=>b[1]-a[1]);
+  const am=A[0][1]*1.05;
+  $("accBars").innerHTML=A.map(a=>bar(a[0],a[1],am,money(a[1]),"#1F2A44")).join("");
+  // invoices
+  const inv=loads.filter(l=>l.err).sort((a,b)=>b.errAmt-a.errAmt);
+  $("invList").innerHTML=inv.slice(0,6).map(l=>'<li>'+pill("s-crit","!",l.err)+'<br><span><b>'+esc(l.id)+'</b> · '+esc(l.car)+' · '+esc(l.L.from+' → '+l.L.dest)+'<br>'+esc(money(l.errAmt))+' to dispute</span></li>').join("")+(inv.length>6?'<li class="msg">'+(inv.length-6)+' more</li>':'');
+  // brief
+  const worstLane=lr[0];
+  const overMkt=LANES.filter(L=>L.contract>L.market*1.03);
+  const detTop=LANES.map(L=>({L,d:sum(loads.filter(l=>l.L===L),l=>Math.max(0,l.dwell-2)*75)})).sort((a,b)=>b.d-a.d)[0];
+  const b=[];
+  b.push('<b>Get large orders to transportation earlier.</b> '+lm.length+' of '+loads.length+' loads were booked with under '+lmH+' hours\' notice, and their spot premium came to '+money(premium)+'. Ask sales and customer service for a 3-day heads-up on big orders.');
+  b.push('<b>'+esc(worstLane.L.from+' → '+worstLane.L.dest)+' costs the most over contract</b> ('+money(worstLane.over)+' in four weeks, '+Math.round(worstLane.spot*100)+'% spot). Add a backup contract carrier so rejections stop falling to spot.');
+  if(overMkt.length)b.push('<b>Rebid '+esc(overMkt.map(L=>L.from+' → '+L.dest).join(" and "))+'.</b> The contract rate is more than 3% above market on '+(overMkt.length>1?'these lanes':'this lane')+'.');
+  b.push('<b>Fix dock time at '+esc(detTop.L.cust)+'.</b> It drove '+money(detTop.d)+' of detention. Talk to the customer about appointment windows.');
+  if(inv.length)b.push('<b>Dispute '+inv.length+' invoices</b> worth '+money(sum(inv,l=>l.errAmt))+' before they are paid.');
+  $("briefSpend").innerHTML=b.map(x=>"<li>"+x+"</li>").join("");
+}
+
+// ---- risk ----
+function renderRisk(){
+  const otT=+$("otT").value/100,free=+$("free").value;
+  $("otTOut").textContent=Math.round(otT*100)+"%";$("freeOut").textContent=free+" h";
+  const onTime=l=>l.delay<=1&&!l.claim;
+  const otif=loads.filter(onTime).length/loads.length;
+  const risk=live.filter(x=>x.late>0);
+  const avgDwell=sum(loads,l=>l.dwell)/loads.length;
+  const tend=loads.reduce((a,l)=>a+l.tenders.length,0),acc=loads.filter(l=>!l.spot).length;
+  const accRate=tend?acc/tend:1;
+  $("r1").textContent=pct(otif);$("r1").className="v num "+(otif>=otT?"ok":"crit");
+  $("r2").textContent=risk.length;$("r3").textContent=avgDwell.toFixed(1)+" h";$("r4").textContent=pct(accRate);
+  // live
+  let t='<thead><tr><th>Load</th><th>Carrier</th><th>Lane</th><th>Appointment</th><th class="r">ETA vs. appt</th><th>Status</th></tr></thead><tbody>';
+  live.slice().sort((a,b)=>b.late-a.late).forEach(x=>{const L=LANES.find(l=>l.k===x.k);const s=x.late>1?["s-crit","!","Call now"]:x.late>0?["s-warn","~","Watch"]:["s-ok","✓","On time"];
+    t+='<tr><td>'+esc(x.id)+'</td><td>'+esc(x.car)+'</td><td>'+esc(L.from+' → '+L.dest)+'</td><td>'+esc(x.appt)+'</td><td class="r num">'+(x.late>0?"+":"")+x.late.toFixed(1)+' h</td><td>'+pill(s[0],s[1],s[2])+'</td></tr>';});
+  $("liveTbl").innerHTML=t+"</tbody>";labelCells($("liveTbl"));
+  // dwell
+  const D=LANES.map(L=>{const s=loads.filter(l=>l.L===L);return{L,d:sum(s,l=>l.dwell)/s.length,det:sum(s,l=>Math.max(0,l.dwell-free)*75)};}).sort((a,b)=>b.d-a.d);
+  const dm=Math.max(...D.map(x=>x.d),free)*1.1;
+  $("dwellBars").innerHTML=D.map(x=>bar(x.L.cust,x.d,dm,x.d.toFixed(1)+" h",x.d>free?"#D21F3C":"#0F8A6E",free)).join("");
+  // carriers
+  const cs=Object.keys(CAR).map(c=>{const s=loads.filter(l=>l.car===c);const tn=loads.filter(l=>l.tenders.includes(c)).length;const ac=loads.filter(l=>l.car===c&&!l.spot).length;
+    const o=s.length?s.filter(onTime).length/s.length:0;const cl=s.filter(l=>l.claim).length;const dw=s.length?sum(s,l=>l.dwell)/s.length:0;
+    let pts=0;const why=[];
+    if(o<otT){pts+=o<otT-.05?2:1;why.push("OTIF below target");}
+    const ta=tn?ac/tn:null;if(ta!=null&&ta<.90){pts+=ta<.80?2:1;why.push("rejects "+Math.round((1-ta)*100)+"% of tenders");}
+    if(CAR[c].rating==="Conditional"){pts+=2;why.push("Conditional safety rating");}
+    if(CAR[c].rating==="Not rated"){pts+=1;why.push("no safety rating");}
+    if(cl>=2){pts+=1;why.push(cl+" claims");}
+    const lvl=c==="Spot (brokered)"?"Watch":pts>=3?"High":pts>=1?"Watch":"Low";
+    return{c,n:s.length,o,ta,cl,dw,lvl,why,rating:CAR[c].rating};}).filter(x=>x.n).sort((a,b)=>({High:0,Watch:1,Low:2}[a.lvl]-{High:0,Watch:1,Low:2}[b.lvl])||a.o-b.o);
+  const P={High:["s-crit","!"],Watch:["s-warn","~"],Low:["s-ok","✓"]};
+  t='<thead><tr><th>Carrier</th><th class="r">Loads</th><th class="r">OTIF</th><th class="r">Tender acceptance</th><th class="r">Avg dwell</th><th class="r">Claims</th><th>Safety rating</th><th>Risk</th></tr></thead><tbody>';
+  cs.forEach(x=>{t+='<tr><td>'+esc(x.c)+'</td><td class="r num">'+x.n+'</td><td class="r num">'+pct(x.o)+'</td><td class="r num">'+(x.ta==null?"–":pct(x.ta))+'</td><td class="r num">'+x.dw.toFixed(1)+' h</td><td class="r num">'+x.cl+'</td><td>'+esc(x.rating)+'</td><td>'+pill(P[x.lvl][0],P[x.lvl][1],x.lvl)+'</td></tr>';});
+  $("carTbl").innerHTML=t+"</tbody>";labelCells($("carTbl"));
+  $("fRisk").innerHTML=otif>=otT?'Network OTIF is <b style="color:var(--ok)">'+pct(otif)+'</b>, at or above the '+Math.round(otT*100)+'% target, but '+risk.length+' loads in transit are running late.':'Network OTIF is <b>'+pct(otif)+'</b>, below the '+Math.round(otT*100)+'% target, and '+risk.length+' loads in transit are running late.';
+  // brief
+  const b=[];
+  const late=live.filter(x=>x.late>1);
+  if(late.length)b.push('<b>Call ahead on '+late.map(x=>esc(x.id)).join(", ")+'.</b> '+(late.length>1?'They are':'It is')+' more than an hour behind the appointment. Warn the customer before they notice.');
+  cs.filter(x=>x.lvl==="High").forEach(x=>b.push('<b>Review '+esc(x.c)+' before the next tender.</b> '+esc(x.why.join(", "))+'.'));
+  const dTop=D[0];if(dTop.d>free)b.push('<b>'+esc(dTop.L.cust)+' holds trucks '+dTop.d.toFixed(1)+' hours on average.</b> That is '+money(dTop.det)+' of detention in four weeks and makes carriers less willing to take the lane.');
+  const good=cs.filter(x=>x.lvl==="Low").map(x=>x.c);
+  if(good.length)b.push('<b>'+esc(good.join(", "))+'</b> are reliable and clean on safety. Offer them more volume on lanes where others reject.');
+  $("briefRisk").innerHTML=b.map(x=>"<li>"+x+"</li>").join("");
+}
+
+const FMCSA=[
+ {n:"New Prime Inc",dot:"3706",pu:7919,dr:9070,vI:9036,vO:817,dI:18497,dO:174,cr:768,fat:21,rating:"Satisfactory",rdate:"06/29/2023",asof:"11/23/2026"},
+ {n:"Marten Transport Ltd",dot:"74432",pu:3794,dr:2660,vI:2682,vO:369,dI:4977,dO:22,cr:205,fat:9,rating:"Satisfactory",rdate:"03/20/2014",asof:"11/09/2026"},
+ {n:"Stevens Transport Inc",dot:"79466",pu:2200,dr:2574,vI:1694,vO:367,dI:3307,dO:37,cr:174,fat:2,rating:"Satisfactory",rdate:"03/06/2018",asof:"11/08/2026"},
+ {n:"KLLM Transport Services LLC",dot:"154237",pu:1233,dr:1182,vI:1023,vO:165,dI:1926,dO:18,cr:103,fat:0,rating:"Satisfactory",rdate:"08/22/2005",asof:"11/02/2026"}
+];
+const NAT_V=.2226,NAT_D=.0667;
+function renderFmcsa(){
+  let t='<thead><tr><th>Carrier</th><th>USDOT</th><th class="r">Power units</th><th class="r">Vehicle OOS</th><th class="r">Driver OOS</th><th class="r">Crashes per 100 units</th><th>Safety rating (date)</th></tr></thead><tbody>';
+  FMCSA.forEach(c=>{
+    const v=c.vO/c.vI,d=c.dO/c.dI,cpu=c.cr/c.pu*100,yr=+c.rdate.slice(-4),age=2026-yr;
+    const vc=v<NAT_V?["s-ok","✓","below avg"]:["s-warn","~","at or above avg"];
+    const dc=d<NAT_D?["s-ok","✓","below avg"]:["s-warn","~","at or above avg"];
+    
+    t+='<tr><td><a href="https://safer.fmcsa.dot.gov/query.asp?searchtype=ANY&query_type=queryCarrierSnapshot&query_param=USDOT&query_string='+esc(c.dot)+'">'+esc(c.n)+'</a></td><td class="num">'+esc(c.dot)+'</td><td class="r num">'+c.pu.toLocaleString("en-US")+'</td><td class="r num">'+(v*100).toFixed(1)+'% '+pill(vc[0],vc[1],vc[2])+'</td><td class="r num">'+(d*100).toFixed(1)+'% '+pill(dc[0],dc[1],dc[2])+'</td><td class="r num">'+cpu.toFixed(1)+'</td><td>'+esc(c.rating)+' ('+esc(c.rdate)+')</td></tr>';
+  });
+  $("fmTbl").innerHTML=t+"</tbody>";labelCells($("fmTbl"));
+}
+// ---- tabs ----
+function route(){
+  const risk=location.hash==="#risk";
+  $("vSpend").hidden=risk;$("vRisk").hidden=!risk;
+  $("tabSpend").setAttribute("aria-current",risk?"false":"page");$("tabRisk").setAttribute("aria-current",risk?"page":"false");
+}
+["lmH","shift"].forEach(i=>$(i).addEventListener("input",renderSpend));
+renderSpend();
+}
+</script>
+</body>
+</html>
